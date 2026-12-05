@@ -333,7 +333,13 @@ mod tests {
         fs::write(src.join("js").join("a.js"), b"console.log(1)").unwrap();
         fs::write(src.join("data.json"), b"{\"a\":1}").unwrap();
 
-        let outcome = build_wrap(&tiny_template(), &src, &out, &ks).unwrap();
+        // Prefer the real CI-built template when it exists; otherwise a tiny
+        // fake one (which is why apksigner gets --min-sdk-version: it cannot
+        // parse the fake manifest, and the signature check is what matters).
+        let real = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..").join("resources").join("template.apk");
+        let template = fs::read(&real).unwrap_or_else(|_| tiny_template());
+        let outcome = build_wrap(&template, &src, &out, &ks).unwrap();
         assert!(outcome.output_path.exists());
 
         // read back: entries intact
@@ -357,7 +363,7 @@ mod tests {
         // verify with apksigner when present (GitHub windows runners)
         if let Some(apksigner) = find_apksigner() {
             let status = std::process::Command::new(&apksigner)
-                .args(["verify", "--verbose"])
+                .args(["verify", "--verbose", "--min-sdk-version", "24"])
                 .arg(&outcome.output_path)
                 .status()
                 .unwrap();
@@ -375,6 +381,7 @@ mod tests {
             let ec = base.join("CERT.EC");
             fs::write(&sf, get("META-INF/CERT.SF")).unwrap();
             fs::write(&ec, get("META-INF/CERT.EC")).unwrap();
+            let oout = base.join("openssl.out");
             if let Ok(out) = std::process::Command::new("openssl")
                 .args([
                     "cms", "-verify", "-inform", "DER", "-in",
@@ -382,16 +389,16 @@ mod tests {
                 .arg(&ec)
                 .arg("-content")
                 .arg(&sf)
-                .args(["-noverify", "-out", "/dev/null"])
+                .arg("-noverify")
+                .arg("-out")
+                .arg(&oout)
                 .output()
             {
-                if out.status.success() || !out.stderr.is_empty() {
-                    assert!(
-                        out.status.success(),
-                        "openssl cms -verify failed: {}",
-                        String::from_utf8_lossy(&out.stderr)
-                    );
-                }
+                assert!(
+                    out.status.success(),
+                    "openssl cms -verify failed: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
             }
         }
         let _ = fs::remove_dir_all(&base);
