@@ -195,6 +195,7 @@ fn sign_and_write(
     });
     let total = asm.out_entries.len();
     let zip = zipw::write(asm.out_entries)?;
+    let zip = crate::v2::add_v2_signature(&zip, &ks)?;
     if let Some(parent) = out_path.parent() {
         fs::create_dir_all(parent)?;
     }

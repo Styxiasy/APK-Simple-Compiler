@@ -4,4 +4,5 @@
 pub mod apk;
 pub mod der;
 pub mod signer;
+pub mod v2;
 pub mod zipw;
