@@ -1,0 +1,15 @@
+[package]
+name = "apkcore"
+version = "1.0.0"
+edition = "2021"
+description = "Core APK rebuild and v1 signing logic for APK Simple Recompiler"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+crc32fast = "1"
+flate2 = "1"
+rcgen = "0.13"
+sha2 = "0.10"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "sha256"] }

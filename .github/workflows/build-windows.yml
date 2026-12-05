@@ -1,0 +1,143 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-windows
+  cancel-in-progress: false
+
+env:
+  APP_VERSION: "1.0.0"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        id: rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        id: cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            core
+
+      - name: Build WebView template APK
+        id: template
+        shell: pwsh
+        run: |
+          ./ci/build-template.ps1 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Core tests sign a real APK and verify it with the runner's apksigner.
+      - name: Test core (incl. apksigner verify)
+        id: test
+        shell: pwsh
+        run: |
+          cargo test --manifest-path core/Cargo.toml 2>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build app
+        id: build
+        shell: pwsh
+        run: |
+          cargo build --release 2>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Publishing is best effort: a release hiccup must not hide a good build.
+      - name: Publish release
+        id: release
+        if: success()
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          {
+            TAG="v$APP_VERSION"
+            FILES="target/release/apk-simple-compiler.exe"
+            echo "tag: $TAG"
+            echo "files: $FILES"
+            ls -la target/release/apk-simple-compiler.exe
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "release exists, uploading with --clobber"
+              gh release upload "$TAG" $FILES --clobber --repo "$GITHUB_REPOSITORY"
+            else
+              echo "creating release"
+              gh release create "$TAG" $FILES --repo "$GITHUB_REPOSITORY" \
+                --title "APK Simple Compiler $APP_VERSION" \
+                --notes "Native Rust build. apk-simple-compiler.exe is the whole app: run it, pick your files, build."
+            fi
+            echo "--- release state ---"
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,assets
+          } 2>&1 | tee release.log
+
+      - name: Upload artifact
+        id: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-simple-compiler-windows
+          if-no-files-found: warn
+          path: |
+            target/release/apk-simple-compiler.exe
+            resources/template.apk
+            build.log
+            release.log
+
+      - name: Report outcome
+        id: report
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          {
+            echo "Automatic build report for commit ${{ github.sha }}."
+            echo
+            echo "- Outcome: **$OUTCOME**"
+            echo "- Run: $RUN_URL"
+            echo
+            echo "### Steps"
+            echo
+            echo "$STEPS" | jq -r 'to_entries[] | "- \(.key): \(.value.outcome)"' 2>/dev/null \
+              || echo "(could not read step outcomes)"
+            echo
+            echo "### Release step log"
+            echo
+            echo '```'
+            if [ -f release.log ]; then tail -n 40 release.log; else echo "(release step did not run)"; fi
+            echo '```'
+            echo
+            echo "### Build log, last 120 lines"
+            echo
+            echo '```'
+            if [ -f build.log ]; then tail -n 120 build.log; else echo "(no build.log was written)"; fi
+            echo '```'
+          } > report.md
+          gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "[build] $OUTCOME - ${GITHUB_SHA:0:7}" \
+            --body-file report.md \
+            || echo "could not create the build report issue"

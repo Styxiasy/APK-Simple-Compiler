@@ -1,0 +1,21 @@
+[package]
+name = "apk-simple-compiler"
+version = "1.0.0"
+description = "Rebuild and sign APKs from HTML/JSON sources - native Rust GUI"
+authors = ["Mohammed Sabry"]
+edition = "2021"
+license = "MIT"
+build = "build.rs"
+
+[dependencies]
+apkcore = { path = "core" }
+anyhow = "1"
+iced = { version = "0.13", default-features = false, features = ["tiny-skia", "fira-sans"] }
+rfd = "0.15"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+panic = "abort"
