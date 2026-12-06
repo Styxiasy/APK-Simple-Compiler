@@ -4,6 +4,8 @@
 //! سطح مكتب، دون الحاجة إلى Java أو Android SDK. يستخدمها تطبيق مُجمِّع APK البسيط.
 
 pub mod apk;
+pub mod apkmeta;
+pub mod axml;
 pub mod der;
 pub mod signer;
 pub mod v2;

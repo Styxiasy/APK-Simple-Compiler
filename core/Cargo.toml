@@ -9,6 +9,7 @@ license = "MIT"
 anyhow = "1"
 base64 = "0.22"
 crc32fast = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
 flate2 = "1"
 rcgen = "0.13"
 sha2 = "0.10"

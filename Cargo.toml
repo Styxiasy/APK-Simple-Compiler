@@ -1,6 +1,6 @@
 [package]
 name = "apk-simple-compiler"
-version = "1.0.0"
+version = "1.1.0"
 description = "Rebuild and sign APKs from HTML/JSON sources - native Rust GUI"
 authors = ["Mohammed Sabry"]
 edition = "2021"
@@ -12,6 +12,12 @@ apkcore = { path = "core" }
 anyhow = "1"
 iced = { version = "0.13", default-features = false, features = ["tiny-skia", "fira-sans"] }
 rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+wry = "0.47"
+winit = "0.30"
 
 [profile.release]
 codegen-units = 1
