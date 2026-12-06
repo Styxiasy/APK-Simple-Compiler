@@ -59,25 +59,36 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Console build first, saved under a different name, because the windowed
-      # build overwrites the same exe path.
+      # build overwrites the same exe path. It is a diagnostic extra, so a
+      # failure here must not block the windowed release.
       - name: Build app (console diagnostic build)
         id: build_console
+        continue-on-error: true
         shell: pwsh
         run: |
+          "=== console build ===" | Tee-Object -FilePath build.log -Append
           cargo build --release --features console 2>&1 | Tee-Object -FilePath build.log -Append
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $code = $LASTEXITCODE
+          "console build exit code: $code" | Tee-Object -FilePath build.log -Append
+          Get-PSDrive C | Select-Object @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}},@{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}} | Format-List | Out-String | Tee-Object -FilePath disk.log -Append
+          if ($code -ne 0) { throw "console build failed with exit code $code" }
           Copy-Item target\release\apk-simple-compiler.exe target\release\apk-simple-compiler-console.exe -Force
 
       - name: Build app (windowed)
         id: build
         shell: pwsh
         run: |
+          "=== windowed build ===" | Tee-Object -FilePath build.log -Append
           cargo build --release 2>&1 | Tee-Object -FilePath build.log -Append
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $code = $LASTEXITCODE
+          "windowed build exit code: $code" | Tee-Object -FilePath build.log -Append
+          Get-PSDrive C | Select-Object @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}},@{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}} | Format-List | Out-String | Tee-Object -FilePath disk.log -Append
+          if ($code -ne 0) { throw "windowed build failed with exit code $code" }
 
       # The console build has to run and report, or the exe never started at all.
       - name: Smoke test - console build runs
         id: smoke_console
+        continue-on-error: true
         shell: pwsh
         run: |
           $exe = "target\release\apk-simple-compiler-console.exe"
@@ -126,10 +137,13 @@ jobs:
           set -o pipefail
           {
             TAG="v$APP_VERSION"
-            FILES="target/release/apk-simple-compiler.exe target/release/apk-simple-compiler-console.exe"
+            FILES="target/release/apk-simple-compiler.exe"
+            if [ -f target/release/apk-simple-compiler-console.exe ]; then
+              FILES="$FILES target/release/apk-simple-compiler-console.exe"
+            fi
             echo "tag: $TAG"
             echo "files: $FILES"
-            ls -la target/release/apk-simple-compiler.exe target/release/apk-simple-compiler-console.exe
+            ls -la $FILES
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "release exists, uploading with --clobber"
               gh release upload "$TAG" $FILES --clobber --repo "$GITHUB_REPOSITORY"
@@ -137,7 +151,7 @@ jobs:
               echo "creating release"
               gh release create "$TAG" $FILES --repo "$GITHUB_REPOSITORY" \
                 --title "APK Simple Compiler $APP_VERSION" \
-                --notes "Native Rust build. apk-simple-compiler.exe is the whole app: run it, pick your files, build. It writes startup.log next to itself on every launch; if it does not open, send that file. apk-simple-compiler-console.exe is the same app with a console, for diagnosis: run it from cmd with --diag."
+                --notes "Native Rust build. apk-simple-compiler.exe is the whole app: run it, pick your files, build. It writes startup.log next to itself on every launch; if it does not open, send that file. apk-simple-compiler-console.exe is the same app with a console, for diagnosis: run it from cmd, or with --diag."
             fi
             echo "--- release state ---"
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,assets
@@ -158,6 +172,7 @@ jobs:
             target/release/diag.txt
             resources/template.apk
             build.log
+            disk.log
             smoke.log
             smoke-gui.log
             release.log
@@ -183,6 +198,22 @@ jobs:
             echo "$STEPS" | jq -r 'to_entries[] | "- \(.key): \(.value.outcome)"' 2>/dev/null \
               || echo "(could not read step outcomes)"
             echo
+            echo "### Error lines"
+            echo
+            echo '```'
+            if [ -f build.log ]; then
+              grep -n -i -E "^error|error\[|error:|LNK[0-9]{4}|fatal error|panicked|The process cannot access|No space left" build.log | head -n 60 || echo "(no error lines found)"
+            else
+              echo "(no build.log was written)"
+            fi
+            echo '```'
+            echo
+            echo "### Disk"
+            echo
+            echo '```'
+            if [ -f disk.log ]; then cat disk.log; else echo "(no disk.log)"; fi
+            echo '```'
+            echo
             echo "### Release step log"
             echo
             echo '```'
@@ -201,10 +232,10 @@ jobs:
             if [ -f smoke-gui.log ]; then tail -n 60 smoke-gui.log; else echo "(windowed smoke test did not run)"; fi
             echo '```'
             echo
-            echo "### Build log, last 120 lines"
+            echo "### Build log, last 400 lines"
             echo
             echo '```'
-            if [ -f build.log ]; then tail -n 120 build.log; else echo "(no build.log was written)"; fi
+            if [ -f build.log ]; then tail -n 400 build.log; else echo "(no build.log was written)"; fi
             echo '```'
           } > report.md
           gh issue create \

@@ -25,6 +25,6 @@ console = []
 codegen-units = 1
 lto = true
 opt-level = "s"
-# Keep the symbol table so a panic backtrace written to startup.log is readable.
-debug = 1
+# Keep the symbol table so a panic backtrace written to startup.log names the
+# functions involved, without paying for full debug info.
 strip = "debuginfo"
