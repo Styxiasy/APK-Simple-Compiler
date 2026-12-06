@@ -133,6 +133,49 @@ jobs:
           if (Test-Path $log) { Get-Content $log | Tee-Object -FilePath smoke-gui.log -Append }
           if (-not $full) { throw "the full windowed build exited before 6s" }
 
+      # A picture of the running window, committed back to the repo so the
+      # person who built it can actually look at it. Best effort: a hosted
+      # runner may have no visible desktop and the capture comes out black.
+      - name: Screenshot of the running app
+        id: screenshot
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $dir = Resolve-Path "target\release"
+          $exe = Join-Path $dir "apk-simple-compiler.exe"
+          Remove-Item Env:\APKSC_VIEW -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 10
+          $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          "screen: $($screen.Width)x$($screen.Height)" | Tee-Object -FilePath screenshot.log
+          $bmp = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $maxWidth = 1000.0
+          $ratio = [Math]::Min(1.0, $maxWidth / $bmp.Width)
+          $w = [int]($bmp.Width * $ratio)
+          $h = [int]($bmp.Height * $ratio)
+          $small = New-Object System.Drawing.Bitmap $w, $h
+          $g2 = [System.Drawing.Graphics]::FromImage($small)
+          $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $g2.DrawImage($bmp, 0, 0, $w, $h)
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+          $params = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $params.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, 70)
+          $small.Save("$PWD\screenshot.jpg", $codec, $params)
+          "jpeg bytes: $((Get-Item screenshot.jpg).Length)" | Tee-Object -FilePath screenshot.log -Append
+          New-Item -ItemType Directory -Force ci-artifacts | Out-Null
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\screenshot.jpg")) | Set-Content -NoNewline "ci-artifacts\screenshot.b64"
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          git config user.email "actions@github.com"
+          git config user.name "build bot"
+          git add ci-artifacts/screenshot.b64
+          git commit -m "CI screenshot of the running app [skip ci]"
+          git push
+
       # Publishing is best effort: a release hiccup must not hide a good build.
       - name: Publish release
         id: release
@@ -178,6 +221,8 @@ jobs:
             target/release/startup.log
             target/release/startup.prev.log
             target/release/diag.txt
+            screenshot.jpg
+            screenshot.log
             resources/template.apk
             build.log
             disk.log
