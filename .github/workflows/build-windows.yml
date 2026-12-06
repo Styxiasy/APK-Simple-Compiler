@@ -232,6 +232,12 @@ jobs:
             if [ -f smoke-gui.log ]; then tail -n 60 smoke-gui.log; else echo "(windowed smoke test did not run)"; fi
             echo '```'
             echo
+            echo "### Full startup.log from the windowed run"
+            echo
+            echo '```'
+            if [ -f target/release/startup.log ]; then cat target/release/startup.log; else echo "(no startup.log)"; fi
+            echo '```'
+            echo
             echo "### Build log, last 400 lines"
             echo
             echo '```'
