@@ -1,6 +1,6 @@
 [package]
 name = "apk-simple-compiler"
-version = "1.2.1"
+version = "1.2.2"
 description = "Rebuild and sign APKs from HTML/JSON sources - native Rust GUI"
 authors = ["Mohammed Sabry"]
 edition = "2021"
@@ -21,6 +21,7 @@ serde_json = "1"
 # and the tiny-skia backend aborted the process. See vendor/iced_widget.
 [patch.crates-io]
 iced_widget = { path = "vendor/iced_widget" }
+iced_core = { path = "vendor/iced_core" }
 
 [features]
 default = []

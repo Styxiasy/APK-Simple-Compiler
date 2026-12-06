@@ -22,7 +22,7 @@ mod diag;
 use iced::widget::{
     button, column, container, radio, row, scrollable, text, text_input, Space,
 };
-use iced::{Element, Font, Length, Size, Task, Theme};
+use iced::{Element, Length, Size, Task, Theme};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -586,7 +586,7 @@ impl App {
 
         let mut log_col = column![].spacing(3);
         for line in self.log.iter().rev() {
-            log_col = log_col.push(text(line.clone()).size(12).font(Font::MONOSPACE));
+            log_col = log_col.push(text(line.clone()).size(12));
         }
         let log_view = container(scrollable(log_col))
             .height(Length::Fixed(170.0))
