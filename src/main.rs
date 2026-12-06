@@ -12,9 +12,12 @@
 //! شاشة واحدة بوضعين: إنشاء APK جديد من ملفات المستخدم، أو تعديل ملف APK موجود
 //! بإعادة التوقيع. والتوقيع تلقائي بمفتاح واحد يديره البرنامج بنفسه.
 
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(
+    all(not(debug_assertions), not(feature = "console")),
+    windows_subsystem = "windows"
+)]
 
-mod preview;
+mod diag;
 
 use iced::widget::{
     button, column, container, radio, row, scrollable, text, text_input, Space,
@@ -25,8 +28,18 @@ use std::path::{Path, PathBuf};
 
 static TEMPLATE_APK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/template.apk"));
 
-fn main() -> iced::Result {
-    iced::application("مُجمِّع APK البسيط", App::update, App::view)
+fn main() {
+    // First statement in the program: open startup.log and log every step.
+    diag::init();
+
+    if diag::wants_diag() {
+        diag::write_report();
+        return;
+    }
+
+    diag::step("creating the iced runtime and the main window");
+
+    let result = iced::application("مُجمِّع APK البسيط", App::update, App::view)
         .subscription(App::subscription)
         .theme(|_| Theme::Dark)
         .window(iced::window::Settings {
@@ -34,7 +47,12 @@ fn main() -> iced::Result {
             min_size: Some(Size::new(680.0, 600.0)),
             ..Default::default()
         })
-        .run_with(App::init)
+        .run_with(App::init);
+
+    match result {
+        Ok(()) => diag::step("window closed, exiting normally"),
+        Err(e) => diag::fatal(&format!("the window could not be created: {e}")),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,7 +104,6 @@ enum Msg {
     RecentsLoaded(Vec<Recent>),
     OpenRecent(usize),
     Preview,
-    PreviewOpened(Result<(), String>),
     Build,
     BuildDone(Result<BuildReport, String>),
     Install,
@@ -276,6 +293,7 @@ impl App {
             Task::perform(async { check_env() }, Msg::EnvLoaded),
             Task::perform(async { load_recents() }, Msg::RecentsLoaded),
         ]);
+        diag::step("App::init called: the window is up, building the UI");
         (app, task)
     }
 
@@ -437,29 +455,10 @@ impl App {
                         .push("مفيش index.html في المجلد ده، مفيش حاجة أعرضها.".into());
                     return Task::none();
                 }
-                self.log.push("بفتح نافذة المعاينة...".into());
-                let rx = preview::open(index, "معاينة - APK Simple Compiler".into());
-                return Task::perform(
-                    async move {
-                        rx.recv()
-                            .unwrap_or_else(|_| Err("preview window closed".to_string()))
-                    },
-                    Msg::PreviewOpened,
-                );
-            }
-            Msg::PreviewOpened(Ok(())) => {
-                self.log.push("نافذة المعاينة اتفتحت.".into());
-            }
-            Msg::PreviewOpened(Err(e)) => {
-                self.log.push(format!("المعاينة جوه البرنامج مش متاحة: {e}"));
-                if let Some(dir) = &self.assets_dir {
-                    let index = dir.join("index.html");
-                    if index.exists() {
-                        open_path(&index);
-                        self.log
-                            .push("فتحت الصفحة في المتصفح الافتراضي بدلًا من كده.".into());
-                    }
-                }
+                diag::step(&format!("preview: opening {}", index.display()));
+                open_path(&index);
+                self.log
+                    .push("فتحت الصفحة في المتصفح الافتراضي.".into());
             }
             Msg::Build => {
                 if self.busy {

@@ -4,7 +4,7 @@
 
 A Windows app that turns your files (HTML, JSON and anything else) into a complete, signed APK that installs on a phone straight away, or rebuilds an APK you already have.
 
-Written entirely in Rust with a native GUI. There is no webview in the app's own interface: the only webview anywhere is the separate preview window, and only when you press Preview. It does not need Java or the Android SDK on your PC.
+Written entirely in Rust with a native GUI and no webview of its own. It does not need Java or the Android SDK on your PC.
 
 ## Run it
 
@@ -13,6 +13,18 @@ Written entirely in Rust with a native GUI. There is no webview in the app's own
 1. Download `apk-simple-compiler.exe` from the [Releases](../../releases) page.
 2. Run it. If SmartScreen shows a warning, choose "More info", then "Run anyway". The exe is not signed with a paid certificate.
 3. Windows 10 and 11, 64-bit.
+
+### If it does not open
+
+لو البرنامج مش بيفتح خالص: جانب الملف التنفيذي فيه ملف `startup.log`. ابعت الملف ده، جواه كل خطوة وصلها البرنامج وسبب التوقف.
+
+Every launch writes `startup.log` next to the exe. If that folder is read-only it writes to `%APPDATA%\APKSimpleCompiler\startup.log`, and failing that to `%TEMP%`. The log records each startup step with a timestamp. If the app panics it records the panic message, the source location and a backtrace. The previous run's log is kept as `startup.prev.log`, and a window that cannot be created now shows a message box with the reason and the log path instead of exiting silently.
+
+If it still does not open:
+
+1. Read `startup.log`. If it stops before the line `App::init called`, the window itself could not be created, and the line before the stop says what failed.
+2. For a live log, download `apk-simple-compiler-console.exe` from the same release, open `cmd` in that folder, and run it. The same log prints in the console.
+3. `apk-simple-compiler-console.exe --diag` writes `diag.txt` without opening a window: Windows version, architecture, whether the exe folder and the app-data folder are writable, the exe size, the embedded template status, and the files sitting next to the exe.
 
 ## Drag and drop
 
@@ -55,11 +67,11 @@ As soon as an APK is chosen, the app reads its binary `AndroidManifest.xml` and 
 - **Icon:** choose a PNG. The app re-encodes it at exactly the pixel size of each launcher icon already in the APK, so no `resources.arsc` editing is involved and densities stay correct.
 - For an APK you drop in, the icon can only be changed when its launcher icons are ordinary PNG files at the usual `res/mipmap-*/ic_launcher.png` style paths. If the icon is an adaptive icon or is stored somewhere the app cannot identify safely, it says so plainly and builds without touching the icon.
 
-## Preview window
+## Preview
 
-زر المعاينة يفتح نافذة منفصلة تعرض `index.html`، ولا يوجد webview داخل الواجهة نفسها.
+زر المعاينة بيفتح `index.html` في المتصفح الافتراضي بمقاس الموبايل.
 
-Press Preview to open a separate window that renders your chosen `index.html` at phone size, using WebView2. The main window stays native; the webview exists only inside that preview window. If the WebView2 runtime is missing, the app says so and opens the page in your default browser instead.
+Press Preview and the app opens your chosen `index.html` in your default browser. The app contains no webview at all, so preview cannot fail because of a missing WebView2 runtime, and nothing has to be installed for it.
 
 ## Install on the phone
 
