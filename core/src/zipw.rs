@@ -5,6 +5,9 @@
 //! field so STORED data lands on a 4-byte boundary (4096 for native
 //! libraries), which is what zipalign does and what Android requires for
 //! mmap'd entries.
+//!
+//! قراءة ملفات ZIP وكتابتها بما يناسب ملفات APK: الحفاظ على البيانات المضغوطة
+//! للمداخل غير المعدَّلة، ومحاذاة مداخل STORED كما يفعل zipalign.
 
 use anyhow::{bail, Context, Result};
 use std::io::Write;

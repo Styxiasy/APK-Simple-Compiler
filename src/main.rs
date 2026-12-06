@@ -7,6 +7,14 @@
 //!
 //! Signing is silent: the app keeps one self-managed key under
 //! %APPDATA%\APKSimpleCompiler\keys and signs every APK with it.
+//!
+//! مُجمِّع APK البسيط: واجهة رسومية أصلية بلغة Rust (مكتبة iced، دون webview).
+//! شاشة واحدة بوضعين:
+//!   1. الإنشاء: مجلد من ملفات HTML و JSON وغيرها -> ملف APK كامل وموقَّع.
+//!   2. التعديل: ملف APK موجود + مجلد -> الملف نفسه بعد استبدال أو إضافة
+//!      محتويات assets/ وإعادة التوقيع.
+//! التوقيع تلقائي: يحتفظ البرنامج بمفتاح واحد يديره بنفسه في المسار
+//! %APPDATA%\APKSimpleCompiler\keys ويوقّع به كل ملف APK.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

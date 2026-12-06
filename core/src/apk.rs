@@ -1,5 +1,8 @@
 //! Building signed APKs: swap assets inside an existing APK, or wrap loose
 //! HTML/JSON files into a complete APK using a prebuilt WebView template.
+//!
+//! بناء ملفات APK موقَّعة: استبدال الأصول داخل ملف APK موجود، أو تحويل ملفات
+//! HTML و JSON إلى ملف APK كامل باستخدام قالب WebView مُضمَّن في البرنامج.
 
 use crate::signer;
 use crate::zipw::{self, OutEntry, Source, ZipFile};

@@ -4,6 +4,9 @@
 //! ceremony): a PKCS#8 private key and a self-signed X.509 certificate.
 //! Signing emits META-INF/MANIFEST.MF, META-INF/CERT.SF and a PKCS#7
 //! SignedData block (META-INF/CERT.EC) that Android verifies on install.
+//!
+//! توقيع APK بنظام v1 (JAR) دون أي أدوات خارجية: إدارة المفتاح، وإنتاج ملفات
+//! MANIFEST.MF و CERT.SF، وكتلة PKCS#7 التي يتحقق منها Android عند التثبيت.
 
 use crate::der;
 use anyhow::{Context, Result};

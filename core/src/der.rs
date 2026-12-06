@@ -1,5 +1,8 @@
 //! Minimal DER encoder for the exact CMS/X.509 structures this crate emits,
 //! plus a tiny TLV reader used to pull the issuer and serial out of a cert.
+//!
+//! مُرمِّز DER مبسّط للبنى التي تنتجها هذه المكتبة فقط، مع قارئ TLV صغير
+//! لاستخراج issuer و serial من الشهادة.
 
 fn len_bytes(n: usize) -> Vec<u8> {
     if n < 0x80 {

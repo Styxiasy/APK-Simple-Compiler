@@ -1,5 +1,8 @@
 //! APK Signature Scheme v2: inserts an APK Signing Block before the central
 //! directory. Required by Android 11+ for apps targeting SDK 30 or newer.
+//!
+//! نظام APK Signature Scheme v2: إدراج كتلة APK Signing Block قبل central
+//! directory. مطلوب في Android 11 وما بعده للتطبيقات التي تستهدف SDK 30 أو أحدث.
 
 use crate::der;
 use crate::signer::Keystore;
