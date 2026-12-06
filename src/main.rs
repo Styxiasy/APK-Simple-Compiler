@@ -594,28 +594,53 @@ impl App {
             .padding(8)
             .style(container::bordered_box);
 
-        let content = column![
-            title,
-            subtitle,
-            Space::with_height(4),
-            text(drop_hint).size(13),
-            mode_row,
-            paths,
-            identity,
-            info,
-            row![preview_btn, build_btn, install_btn, open_btn].spacing(10),
-            log_view,
-            self.recents_panel(),
-            env,
-        ]
-        .spacing(10)
-        .padding(20)
-        .width(Length::Fill);
+        // Build the window in groups so a rendering fault can be pinned to one
+        // group: APKSC_VIEW=N builds only the first N groups. Unset means the
+        // whole window, which is what everybody gets.
+        let level = view_level();
 
-        container(scrollable(content))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .into()
+        let mut content = column![title, subtitle]
+            .spacing(10)
+            .padding(20)
+            .width(Length::Fill);
+
+        if level >= 1 {
+            content = content.push(text(drop_hint).size(13)).push(mode_row);
+        }
+        if level >= 2 {
+            content = content.push(paths);
+        }
+        if level >= 3 {
+            content = content.push(identity);
+        }
+        if level >= 4 {
+            content = content.push(info);
+        }
+        if level >= 5 {
+            content =
+                content.push(row![preview_btn, build_btn, install_btn, open_btn].spacing(10));
+        }
+        if level >= 6 {
+            content = content.push(log_view);
+        }
+        if level >= 7 {
+            content = content.push(self.recents_panel());
+        }
+        if level >= 8 {
+            content = content.push(env);
+        }
+
+        if level >= 9 {
+            container(scrollable(content))
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        } else {
+            container(content)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        }
     }
 
     fn paths_panel(&self) -> Element<'_, Msg> {
@@ -822,6 +847,15 @@ impl App {
             .style(container::bordered_box)
             .into()
     }
+}
+
+/// How much of the window to build. `APKSC_VIEW=N` limits it to the first N
+/// groups; anything else, or no variable at all, builds everything.
+fn view_level() -> usize {
+    std::env::var("APKSC_VIEW")
+        .ok()
+        .and_then(|value| value.trim().parse().ok())
+        .unwrap_or(9)
 }
 
 fn default_out_dir() -> Option<PathBuf> {

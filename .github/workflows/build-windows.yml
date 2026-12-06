@@ -111,19 +111,27 @@ jobs:
           $dir = Resolve-Path "target\release"
           $exe = Join-Path $dir "apk-simple-compiler.exe"
           $log = Join-Path $dir "startup.log"
-          Remove-Item $log -ErrorAction SilentlyContinue
-          $p = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 25
-          $alive = -not $p.HasExited
-          "process alive after 25s: $alive" | Tee-Object -FilePath smoke-gui.log
-          if (Test-Path $log) {
-            "--- startup.log ---" | Tee-Object -FilePath smoke-gui.log -Append
-            Get-Content $log | Tee-Object -FilePath smoke-gui.log -Append
-          } else {
-            "no startup.log was written" | Tee-Object -FilePath smoke-gui.log -Append
+          "level alive panic" | Tee-Object -FilePath smoke-gui.log
+          $full = $true
+          foreach ($level in 0..9) {
+            Remove-Item $log -ErrorAction SilentlyContinue
+            if ($level -eq 9) {
+              Remove-Item Env:\APKSC_VIEW -ErrorAction SilentlyContinue
+            } else {
+              $env:APKSC_VIEW = "$level"
+            }
+            $p = Start-Process -FilePath $exe -PassThru
+            Start-Sleep -Seconds 6
+            $alive = -not $p.HasExited
+            $panic = $false
+            if (Test-Path $log) { $panic = [bool](Select-String -Path $log -Pattern 'PANIC' -Quiet) }
+            "$level $alive $panic" | Tee-Object -FilePath smoke-gui.log -Append
+            if ($level -eq 9) { $full = $alive }
+            if ($alive) { Stop-Process -Id $p.Id -Force }
           }
-          if ($alive) { Stop-Process -Id $p.Id -Force }
-          if (-not $alive) { throw "the windowed exe exited before 25s" }
+          "--- startup.log of the full run ---" | Tee-Object -FilePath smoke-gui.log -Append
+          if (Test-Path $log) { Get-Content $log | Tee-Object -FilePath smoke-gui.log -Append }
+          if (-not $full) { throw "the full windowed build exited before 6s" }
 
       # Publishing is best effort: a release hiccup must not hide a good build.
       - name: Publish release
@@ -229,7 +237,7 @@ jobs:
             echo "### Windowed smoke test"
             echo
             echo '```'
-            if [ -f smoke-gui.log ]; then tail -n 60 smoke-gui.log; else echo "(windowed smoke test did not run)"; fi
+            if [ -f smoke-gui.log ]; then head -n 20 smoke-gui.log; echo "..."; tail -n 100 smoke-gui.log; else echo "(windowed smoke test did not run)"; fi
             echo '```'
             echo
             echo "### Full startup.log from the windowed run"
