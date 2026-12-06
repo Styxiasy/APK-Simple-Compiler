@@ -57,8 +57,8 @@ pub enum Shaping {
     /// You should use this strategy when you have complete control of the text
     /// and the font you are displaying in your application.
     ///
-    /// This is the default.
-    #[default]
+    /// PATCHED: no longer the default. Without advanced shaping there is no
+    /// bidirectional reordering, so Arabic text came out mirrored.
     Basic,
     /// Advanced text shaping and font fallback.
     ///
@@ -67,6 +67,7 @@ pub enum Shaping {
     /// may be needed to display all of the glyphs.
     ///
     /// Advanced shaping is expensive! You should only enable it when necessary.
+    #[default]
     Advanced,
 }
 

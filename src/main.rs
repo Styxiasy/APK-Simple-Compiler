@@ -43,8 +43,8 @@ fn main() {
         .subscription(App::subscription)
         .theme(|_| Theme::Dark)
         .window(iced::window::Settings {
-            size: Size::new(900.0, 780.0),
-            min_size: Some(Size::new(680.0, 600.0)),
+            size: Size::new(900.0, 720.0),
+            min_size: Some(Size::new(680.0, 540.0)),
             ..Default::default()
         })
         .run_with(App::init);
