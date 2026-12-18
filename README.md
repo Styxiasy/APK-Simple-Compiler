@@ -1,126 +1,245 @@
-# APK Simple Compiler
+<div align="center">
+  <img src="docs/banner.png" width="100%" alt="APK Simple Compiler: a glowing glass Android robot and app package on a dark blue background">
+  <h1>APK Simple Compiler</h1>
+  <p><b>Turn a folder of web files into a signed Android APK. No Java. No Android SDK.</b></p>
+  <p><sub>Or take an APK you already have, swap its web files, and sign it again. Everything runs offline on your PC.</sub></p>
+  <p>
+    <a href="https://github.com/Styxiasy/APK-Simple-Compiler/releases/latest"><img src="https://img.shields.io/badge/Download-Latest%20Release-22c55e?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download the latest release"></a>
+    <a href="https://github.com/Styxiasy/APK-Simple-Compiler/actions/workflows/build-windows.yml"><img src="https://github.com/Styxiasy/APK-Simple-Compiler/actions/workflows/build-windows.yml/badge.svg?branch=main" alt="Build status"></a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1d4ed8?style=for-the-badge&amp;logo=windows11&amp;logoColor=white" alt="64-bit Windows 10 or 11">
+    <img src="https://img.shields.io/badge/Version-1.2.3-6366f1?style=for-the-badge" alt="Version 1.2.3">
+    <img src="https://img.shields.io/badge/Rust-iced%200.13-dea584?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Built with Rust and iced 0.13">
+    <img src="https://img.shields.io/badge/Interface-Arabic%20RTL-8b5cf6?style=for-the-badge" alt="Arabic interface with right-to-left layout">
+    <img src="https://img.shields.io/badge/Offline-No%20network-0ea5e9?style=for-the-badge" alt="Works fully offline">
+  </p>
+</div>
 
-برنامج Windows يحوّل ملفات HTML و JSON إلى ملف APK كامل وموقَّع، ويعدّل ملفات APK الموجودة.
+---
 
-A Windows app that turns your files (HTML, JSON and anything else) into a complete, signed APK that installs on a phone straight away, or rebuilds an APK you already have.
+## Inside the app
 
-Written entirely in Rust with a native GUI and no webview of its own. It does not need Java or the Android SDK on your PC.
+<p align="center">
+  <img src="docs/screenshot.png" width="860" alt="The APK Simple Compiler window in a dark theme: mode choice, folder buttons, app name and icon fields, action buttons and the build log">
+</p>
 
-## Run it
+<p align="center"><sub>The whole program is one window, with an Arabic interface. Version 1.2.3 on Windows.</sub></p>
 
-نزّل الملف التنفيذي من صفحة Releases وشغّله على Windows 10 أو 11.
+## What it does
 
-1. Download `apk-simple-compiler.exe` from the [Releases](../../releases) page.
-2. Run it. If SmartScreen shows a warning, choose "More info", then "Run anyway". The exe is not signed with a paid certificate.
-3. Windows 10 and 11, 64-bit.
+<table>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <h3>New APK</h3>
+      <p>Start with a folder of HTML, JavaScript, JSON and other web files.</p>
+      <p>Get a ready-to-install APK named <code>&lt;folder name&gt;-signed.apk</code>.</p>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <h3>Edit an APK</h3>
+      <p>Start with an APK you already have and a folder of web files.</p>
+      <p>Get the same APK with your files under <code>assets/</code>, signed again as <code>&lt;file name&gt;-resigned.apk</code>.</p>
+    </td>
+  </tr>
+</table>
 
-### If it does not open
+<p align="center">
+  <img src="docs/shot-modes.png" width="660" alt="The two mode choices and folder buttons in the app window: new APK from my files, edit an existing APK, files folder and save folder">
+</p>
 
-لو البرنامج مش بيفتح خالص: جانب الملف التنفيذي فيه ملف `startup.log`. ابعت الملف ده، جواه كل خطوة وصلها البرنامج وسبب التوقف.
+<p align="center"><sub>Choose a mode and your folders. Both modes build offline, on your own machine; the app never downloads anything.</sub></p>
 
-Every launch writes `startup.log` next to the exe. If that folder is read-only it writes to `%APPDATA%\APKSimpleCompiler\startup.log`, and failing that to `%TEMP%`. The log records each startup step with a timestamp. If the app panics it records the panic message, the source location and a backtrace. The previous run's log is kept as `startup.prev.log`, and a window that cannot be created now shows a message box with the reason and the log path instead of exiting silently.
+## Get the program
 
-If it still does not open:
+1. Open the [Releases](https://github.com/Styxiasy/APK-Simple-Compiler/releases) page and download `apk-simple-compiler.exe`.
+2. Check the file. Open `SHA256SUMS.txt` from the same release, then run this in PowerShell next to the downloaded exe:
 
-1. Read `startup.log`. If it stops before the line `App::init called`, the window itself could not be created, and the line before the stop says what failed.
-2. For a live log, download `apk-simple-compiler-console.exe` from the same release, open `cmd` in that folder, and run it. The same log prints in the console.
-3. `apk-simple-compiler-console.exe --diag` writes `diag.txt` without opening a window: Windows version, architecture, whether the exe folder and the app-data folder are writable, the exe size, the embedded template status, and the files sitting next to the exe.
+   ```powershell
+   Get-FileHash .\apk-simple-compiler.exe -Algorithm SHA256
+   ```
 
-## Drag and drop
+   The printed hash must match the `apk-simple-compiler.exe` line in `SHA256SUMS.txt`.
+3. Run it. If Windows SmartScreen warns about an unknown publisher, click **More info**, then **Run anyway**. The file has no paid code-signing certificate, so this warning is expected (see [Is it safe to use?](#is-it-safe-to-use)).
+4. It needs 64-bit Windows 10 or 11. The C runtime is linked statically, so no Visual C++ redistributable is needed.
 
-اسحب ملف APK أو مجلد الملفات وأفلته على نافذة البرنامج.
+> [!TIP]
+> The release also has `apk-simple-compiler-console.exe`, the same program built with a console for troubleshooting. See [When it will not start](#when-it-will-not-start).
 
-Drop an APK on the window and it switches to edit mode and reads it. Drop a folder and it becomes the source folder. Drop a PNG and it becomes the app icon.
+## Is it safe to use?
 
-## The two modes
+Shorter version: it runs on your PC, stays offline, and touches only the folders you pick.
 
-وضعان: إنشاء APK جديد من ملفاتك، أو تعديل APK موجود بإعادة توقيعه.
+- **No network.** The app has no network code, no telemetry, no analytics and no update check. It never downloads files, tools or keys.
+- **No admin rights.** It runs as a normal user: no installer, no service and no driver.
+- **Only the files you pick.** It reads your files folder and, in edit mode, the APK you choose. It writes the built APK, the `keys` folder and `recent.json` under `%APPDATA%\APKSimpleCompiler`, and its startup log. It does not edit or delete your source files.
+- **Your key stays yours.** The signing key is generated on your PC and kept in `%APPDATA%\APKSimpleCompiler\keys`. It is never uploaded or shared.
+- **Public source, automated builds.** Every release exe is compiled by GitHub Actions from this repository. The workflow publishes `SHA256SUMS.txt` with each release, so you can confirm the file you downloaded is the one it built.
+- **Hardened against bad input.** A damaged or hostile APK gives an error message instead of crashing the app. The APK reader checks every offset and size, and stops at the size each entry declares, so a zip bomb cannot fill your memory. Symbolic links inside your files folder are skipped, so a link cannot pull outside files into the APK or loop forever.
+- **Safe output.** Each APK is signed with APK Signature Scheme v1 and v2 over SHA-256, and the log prints the certificate SHA-256 fingerprint.
+- **What SmartScreen means.** The exe has no paid code-signing certificate, so SmartScreen shows "unknown publisher". That is about the certificate, not the contents of the file. Verify the hash as shown above, or build the app yourself from source.
 
-### 1. New APK from my files
+What the APKs you build contain:
 
-اختر مجلدًا يحتوي على `index.html` ليُنتج البرنامج ملف APK كاملًا وموقَّعًا.
+- The WebView template requests the `INTERNET` permission and allows cleartext (HTTP) traffic, so your own web files can call online services. If you do not need that, edit `template/AndroidManifest.xml` and build from source.
+- The page runs with JavaScript, DOM storage and file access for its own assets. Android backup is off, `content://` access is off, and a `file://` page cannot read other origins.
+- Only use web files you trust. The app packages them as they are.
 
-- Choose a folder with your files. It must contain `index.html`, because the app opens it on launch.
-- The app packs those files into a ready WebView app and writes `<folder name>-signed.apk`.
-- Everything runs offline from inside the file. The INTERNET permission is included in case your files need it.
-- The app name defaults to `WebApp` unless you set one (see below).
+## Two minutes to your first APK
 
-### 2. Edit an existing APK
+The interface is in Arabic. In both modes the window follows the same order: mode choice at the top, then the folder buttons, then the name and icon fields, then the action buttons and the log.
 
-اختر ملف APK ومجلدًا لاستبدال محتويات `assets/` وإعادة التوقيع.
+### New APK
 
-- Choose an APK you already have, plus a folder with your files.
-- Your files replace or add entries under `assets/` inside the APK: your `index.html` goes to `assets/index.html`, and a `www` folder in your folder goes to `assets/www/`. The APK is then signed again.
-- The result is `<file name>-resigned.apk`.
+1. Pick the first mode, "new APK from my files".
+2. Click the button for the files folder and select the folder with your `index.html`.
+3. Optionally type an app name and pick a PNG icon.
+4. The save folder is already set to `Desktop\APK`. Change it with the save-folder button if you want.
+5. Click the build button. The log at the bottom shows the result and the full path of the new file.
 
-## APK details panel
+### Edit an APK
 
-بيانات الملف: اسم الحزمة، والإصدار، ومستويات SDK، والصلاحيات.
+1. Pick the second mode, "edit an existing APK".
+2. Click the APK button and choose the APK. The app reads it and shows its details.
+3. Choose the folder with your files. They replace or add files under `assets/` inside the APK.
+4. Click the build button. The result is written as `<file name>-resigned.apk`.
 
-As soon as an APK is chosen, the app reads its binary `AndroidManifest.xml` and shows: package name, version name and code, min and target SDK, permissions, the current app label, whether it looks like a WebView app, and how many launcher icons can be replaced. Everything shown is read from the file. A value stored as a reference into `resources.arsc` is shown as a reference rather than resolved to a number the app did not read.
+> [!NOTE]
+> You can also drag and drop onto the window: an APK switches to edit mode and loads it, a folder becomes the files folder, a PNG becomes the app icon.
+
+## How each mode works
+
+### Building a new APK
+
+- Your folder must contain at least one file. If it has no `index.html`, the build still runs, but the log warns that the app will open an empty page.
+- Every file in the folder goes under `assets/www/` inside a small WebView template. The template is built into the exe.
+- The template's activity loads `file:///android_asset/www/index.html` in a WebView. JavaScript, DOM storage and file access are on, media can play without a tap, and the Back button walks through the WebView history.
+- Template facts: package `com.apksimple.webapp`, version 1.0 (code 1), min SDK 24 (Android 7), target SDK 34 (Android 14), the INTERNET permission, and five launcher icon files from `mipmap-mdpi` to `mipmap-xxxhdpi`.
+
+### Editing an existing APK
+
+- Your folder must not be empty. Files are mapped into the APK under `assets/`: `index.html` goes to `assets/index.html`, a `www` folder goes to `assets/www/`.
+- Files with the same name replace the old ones; new names are added. The log reports how many were replaced and how many were added.
+- Old signature files in `META-INF/` are removed and the APK is signed with your key.
+- If the APK has no `assets/` folder, the app still writes the result but warns that the app probably will not read your files. If that APK also has a `.dex` file (a code-only app), a second warning says that changing its code is outside this tool's scope.
+- Split APKs (`.apks`, `base.apk` + config APKs) are not supported. The app does not decompile or change `.dex` code or compiled resources.
+- Any app that checks its own signature — some games and banking apps do — can refuse to run after it is modified. That is the app's own check, not a bad file.
 
 ## App name and icon
 
-يمكنك تغيير اسم التطبيق وأيقونته من داخل البرنامج.
+<p align="center">
+  <img src="docs/shot-identity.png" width="700" alt="The app name field and the PNG icon buttons in the app window">
+</p>
 
-- **Name:** type a new label. In an APK the app builds, this is a plain manifest change. In an APK you drop in, the app rewrites the `android:label` attribute in the binary manifest, then reads the manifest back to confirm the change before writing the APK. If that APK has no label attribute, the app says so and builds without changing it.
-- **Icon:** choose a PNG. The app re-encodes it at exactly the pixel size of each launcher icon already in the APK, so no `resources.arsc` editing is involved and densities stay correct.
-- For an APK you drop in, the icon can only be changed when its launcher icons are ordinary PNG files at the usual `res/mipmap-*/ic_launcher.png` style paths. If the icon is an adaptive icon or is stored somewhere the app cannot identify safely, it says so plainly and builds without touching the icon.
+**Name.** Type it in the app-name field. Leave the field empty to keep the current name:
 
-## Preview
+- In a new APK, the label is set while the template's manifest is written.
+- In an existing APK, the app rewrites the `android:label` value inside the binary `AndroidManifest.xml`, reads the manifest back to confirm the new value, and only then writes the APK. If the APK has no label attribute, the log says so and the name stays unchanged.
+- In edit mode a small button next to the field fills it with the APK's current label.
 
-زر المعاينة بيفتح `index.html` في المتصفح الافتراضي بمقاس الموبايل.
+**Icon.** Click the PNG icon button and pick a PNG. The app resizes your image to the exact pixel size of each launcher icon already in the APK and replaces those files, so screen densities stay correct and `resources.arsc` is left alone. It only touches plain PNG files under `res/` whose name is one of `ic_launcher`, `ic_launcher_round`, `app_icon`, `icon` or `appicon`. Adaptive icons and other layouts are reported in the log and left as they are. A clear button next to the icon name removes your choice.
 
-Press Preview and the app opens your chosen `index.html` in your default browser. The app contains no webview at all, so preview cannot fail because of a missing WebView2 runtime, and nothing has to be installed for it.
+## What the APK details panel shows
 
-## Install on the phone
+When you choose an APK, the app parses its binary manifest and displays only facts read from the file:
 
-التثبيت المباشر يحتاج `adb` و USB debugging.
+- package name, version name, version code;
+- min SDK and target SDK;
+- current label — if the label is a reference into `resources` (for example `@string/app_name`) the panel says so instead of guessing the text;
+- permissions, shortened to the last part of each name (for example `INTERNET`);
+- whether it looks like a WebView app (it has an `.html` file under `assets/` or a WebView class in its `.dex`);
+- how many launcher PNGs can be replaced.
 
-After a successful build, the Install button runs `adb install -r` on the APK it just wrote and shows the real output. It needs `adb` (Android platform-tools) and a phone with USB debugging enabled. If `adb` is not installed, the button is disabled and the environment panel says so; the app never downloads anything behind your back. `adb` is looked for in `PATH`, in `ANDROID_HOME` / `ANDROID_SDK_ROOT`, and in `%LOCALAPPDATA%\Android\Sdk\platform-tools`.
+A summary line above the buttons adds the entry count, the file size in MB, whether an `assets` folder exists, and whether the label can be changed.
 
-## Recent projects
+## Preview, install and output
 
-آخر المشاريع محفوظة في `%APPDATA%\APKSimpleCompiler\recent.json` وتُفتح بضغطة واحدة.
+<p align="center">
+  <img src="docs/shot-actions.png" width="820" alt="The action row in the app window: Preview HTML, Build APK, Install on phone, Open file location">
+</p>
 
-The last few builds are listed at the bottom of the window; clicking one restores the mode, the APK, the folders and the label. The list is a small JSON file in `%APPDATA%\APKSimpleCompiler`.
+<p align="center"><sub>The action row becomes active as each step is ready.</sub></p>
+
+| Control | What it does |
+| --- | --- |
+| **Preview HTML** | Opens the `index.html` from your files folder in the default browser. It works only after you choose a folder, and it logs a message if there is no `index.html`. The app has no built-in browser, so nothing extra is needed. |
+| **Install on phone** | Becomes active after a build, when `adb` is found. It first runs `adb devices`; with no phone connected it logs a message. Then it runs `adb install -r` on the new APK and prints the real output. Connect the phone and turn on USB debugging first. `adb` is searched in `PATH`, in `ANDROID_HOME` and `ANDROID_SDK_ROOT` under `platform-tools`, and in `%LOCALAPPDATA%\Android\Sdk\platform-tools`. The app never downloads `adb`. |
+| **Open file location** | Opens File Explorer with the built APK selected. |
+| **Recent projects** | At the bottom of the window. Lists the last six successful builds. One click restores the mode, the APK, the folders and the name, as long as the paths still exist. The list is saved in `%APPDATA%\APKSimpleCompiler\recent.json`. |
+| **Environment check** | Also at the bottom. A read-only list of Java, apksigner, zipalign, aapt2 and adb, with where each was found. None of them are required to build, except `adb` for the install button. |
 
 ## Signing
 
-مفتاح واحد يديره البرنامج في `%APPDATA%\APKSimpleCompiler\keys`، مع توقيع v1 و v2 معًا.
+- On the first build, the app creates one signing key on your PC and keeps it in `%APPDATA%\APKSimpleCompiler\keys` as `key.pem` and `cert.pem`. It uses ECDSA P-256 with a self-signed certificate that is valid from 2024 to 2074. Every APK is signed with this key, without asking for passwords. The key never leaves your PC.
+- Each APK gets two signatures: APK Signature Scheme v1 (`META-INF/MANIFEST.MF`, `META-INF/CERT.SF`, `META-INF/CERT.EC` with a PKCS#7 block) and a v2 signing block placed before the ZIP central directory. Both use SHA-256. This covers Android 7 and newer, and v2 is the one Android 11 and newer expect.
+- The log prints the certificate's SHA-256 fingerprint after every build.
 
-- On first run the app creates its own signing key and stores it in `%APPDATA%\APKSimpleCompiler\keys`.
-- Every APK is signed with that same key, with no prompts.
-- Both APK Signature Scheme v1 (JAR) and v2 are written, so the APK installs on Android 7 through 15.
-- **Important:** if you delete that folder the key is gone, and any future update to your apps is treated as a different app. You would have to uninstall and install fresh.
-- A re-signed APK cannot install as an update over the original app because the signature differs. Uninstall the original first, then install.
+> [!WARNING]
+> **Keep the `keys` folder safe.** If it is deleted, the key is lost. Later builds then count as a different app, so phones will only accept them after the old app is uninstalled.
+>
+> A re-signed APK also cannot install as an update over the original app, because the signature differs. Uninstall the original first.
 
-## Limits, stated plainly
+## When it will not start
 
-لا يفكك البرنامج الشيفرة، ولا يدعم Split APKs، ولا يغيّر أيقونات لا تكون ملفات PNG معروفة.
+A windowed Windows program has no console, so an early crash would otherwise look like nothing happened. This app logs every launch:
 
-- The app does not decompile code. Editing `.dex` files or the compiled XML inside an APK is out of scope.
-- Icon replacement is file-level, not a `resources.arsc` editor: adaptive icons and unusual layouts are reported, not guessed at.
-- If you pick an APK with no `assets/` folder, the app warns you instead of producing a broken file.
-- Apps that check their own signature (some games and banking apps) may refuse a modified copy. That is the app's own behaviour, not a defect in the file.
-- Split APKs are not supported.
-- The environment check in the app (Java, apksigner, zipalign, aapt2, adb) is informational only, except adb, which the Install button uses when it is present. The app works fully without Java and the Android SDK.
+- The log is `startup.log` next to the exe. If that folder is not writable, it goes to `%APPDATA%\APKSimpleCompiler\startup.log`, and then to `%TEMP%\apk-simple-compiler-startup.log`.
+- Each line has a timestamp in seconds from program start. On a panic the log records the panic message, the source file and line, and a backtrace.
+- If the window cannot be created, a message box shows the reason and the path of the log.
+- The previous launch's log is renamed to `startup.prev.log`.
+
+What to do:
+
+1. Open `startup.log`. If the last line is before `App::init called`, the window itself failed to open; the line above it says what failed.
+2. Do you need live output? Run `apk-simple-compiler-console.exe` from `cmd` in the same folder. It is the same program with a console, and the log prints there as it happens.
+3. Run `apk-simple-compiler-console.exe --diag` for a report without opening a window. It writes `diag.txt` next to the log (and opens it in Notepad) with: Windows version, CPU architecture, exe path, size and bitness, whether the exe folder and app-data folder are writable, the temp folder, the log path, whether the WebView template is embedded, and the files next to the exe.
+4. For developers: the environment variable `APKSC_VIEW=0..9` builds only the first N groups of the interface, to find which part fails to draw.
+
+When you report a problem, attach `startup.log` or `diag.txt`.
+
+## Limits, in plain words
+
+- No decompiling. `.dex` files and compiled XML are not edited, except for the one `android:label` value and replaced launcher PNGs.
+- No split APKs, and no ZIP64 files (entries of 4 GB or more).
+- Icons are swapped at file level only: plain PNGs at standard names under `res/`. Anything else is reported, not guessed.
+- No `assets/` folder in the target APK means a warning, not a silently broken result.
+- Symbolic links in your files folder are skipped, not followed.
+- A damaged or non-ZIP APK stops with an error message; the app does not try to repair it.
+- Phone install needs `adb` and a phone with USB debugging on. Everything else works without the Android SDK.
 
 ## Build from source
 
-تحتاج Rust stable فقط، وقالب WebView يُبنى تلقائيًا في GitHub Actions.
+You need stable [Rust](https://rustup.rs/) and nothing else.
 
-- You need stable [Rust](https://rustup.rs/) only.
-- `cargo build --release` produces the exe.
-- Wrap mode needs `resources/template.apk`. GitHub Actions builds it from `template/` with the runner's Android SDK (`ci/build-template.ps1`). Without it the app says wrap mode is unavailable in that build.
-- Tests: `cargo test --manifest-path core/Cargo.toml`. With the SDK-built template present they read its real binary manifest, change its label, and verify a signed APK with `apksigner`.
+- `cargo build --release` builds the windowed exe. Add `--features console` for the console exe.
+- New-APK mode needs `resources/template.apk`. The GitHub Actions workflow generates it with the runner's Android SDK (`ci/build-template.ps1`: aapt2, javac, d8) before compiling, and embeds it in the exe through `build.rs`. Without that file, a local build embeds an empty placeholder and new-APK mode reports that it is unavailable; edit mode still works.
+- Tests: `cargo test --manifest-path core/Cargo.toml`. They check the keystore, signing data and binary XML patching. When `resources/template.apk` exists, a test reads its real manifest, changes the label, and when `apksigner` is present verifies a signed APK with it.
 
-## How it works
+## Inside the app
 
-إعادة كتابة zip بمحاذاة `zipalign`، وتوقيع v1 و v2، وقارئ AXML مكتوبة كلها بلغة Rust.
+- **ZIP writer** (`core/src/zipw.rs`): checks every offset and size read from an input APK, so a bad file returns an error instead of a panic, and caps inflation at each entry's declared size. It copies compressed bytes of untouched entries without recompressing, stores `resources.arsc` uncompressed, and aligns stored entries to 4 bytes (4096 for `.so` files), the same rule `zipalign` uses.
+- **Binary XML** (`core/src/axml.rs`): parses the string pool, resource map and elements. A label change appends one string, points the `android:label` attribute at it, and re-emits the string pool in UTF-8; all other chunks are copied unchanged.
+- **v1 signer** (`core/src/signer.rs`): builds `MANIFEST.MF`, `CERT.SF` and the PKCS#7 SignedData block with its own small DER writer (`core/src/der.rs`).
+- **v2 signer** (`core/src/v2.rs`): computes the chunked SHA-256 digest and writes the APK Signing Block.
+- **Interface** (`src/main.rs`): iced 0.13 in a single window. `vendor/` holds two small patches to iced so Arabic text input renders correctly.
+- **Diagnostics** (`src/diag.rs`): `startup.log`, the panic hook and `--diag`.
 
-- Zip rewriting keeps untouched entries' compressed bytes as they are, and aligns STORED entries the way `zipalign` does: 4 bytes, and 4096 for `.so` files.
-- v1 signing writes `META-INF/MANIFEST.MF`, `META-INF/CERT.SF` and a PKCS#7 SignedData block built by hand.
-- v2 signing inserts an APK Signing Block before the central directory, with ECDSA P-256 and SHA-256.
-- The binary XML reader parses the string pool, resource map and elements. Changing the label appends one string and repoints one attribute, then re-emits the pool in UTF-8; element chunks are copied through untouched.
-- The WebView template loads `assets/www/index.html` with JavaScript and DOM storage enabled.
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `src/main.rs` | The window, the actions, drag and drop, recent projects |
+| `src/diag.rs` | Startup log, panic hook, `--diag` report |
+| `core/` | APK building, ZIP, binary XML, certificates, v1 and v2 signing |
+| `template/` | The WebView app (manifest, Java activity, icons, strings) |
+| `ci/build-template.ps1` | Builds `resources/template.apk` with the Android SDK |
+| `vendor/` | Two small patches to iced for Arabic text input |
+| `.github/workflows/build-windows.yml` | Build, test, smoke test, release |
+| `docs/banner.png` | The banner at the top of this file |
+| `docs/screenshot.png` | The framed screenshot of the app |
+| `docs/shot-modes.png` | Close-up of the mode and folder controls |
+| `docs/shot-identity.png` | Close-up of the app name and icon controls |
+| `docs/shot-actions.png` | Close-up of the action buttons |
+
+<div align="center">
+  <sub>Built for Windows with Rust and iced. Offline by design.</sub>
+</div>
