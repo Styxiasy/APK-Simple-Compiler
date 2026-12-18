@@ -52,19 +52,35 @@ pub fn parse(data: Vec<u8>) -> Result<ZipFile> {
         }
     }
     let eocd = eocd.context("not a zip file: end-of-central-directory not found")?;
+    if eocd + 22 > data.len() {
+        bail!("truncated end-of-central-directory");
+    }
     let count = rd16(&data, eocd + 10) as usize;
     let cd_offset = rd32(&data, eocd + 16) as usize;
 
     let mut entries = Vec::with_capacity(count);
     let mut p = cd_offset;
     for _ in 0..count {
-        if p + 46 > data.len() || rd32(&data, p) != CD_SIG {
+        if p.checked_add(46).map_or(true, |end| end > data.len()) || rd32(&data, p) != CD_SIG {
             bail!("corrupt central directory at offset {p}");
         }
         let name_len = rd16(&data, p + 28) as usize;
         let extra_len = rd16(&data, p + 30) as usize;
         let comment_len = rd16(&data, p + 32) as usize;
-        let name_bytes = &data[p + 46..p + 46 + name_len];
+        let name_start = p + 46;
+        let name_end = name_start
+            .checked_add(name_len)
+            .context("bad entry name length")?;
+        // The whole entry record must sit inside the file, so no length read
+        // from an untrusted archive can make a slice panic.
+        let next = name_end
+            .checked_add(extra_len)
+            .and_then(|v| v.checked_add(comment_len))
+            .context("bad entry size")?;
+        if next > data.len() {
+            bail!("corrupt central directory at offset {p}: entry runs past end of file");
+        }
+        let name_bytes = &data[name_start..name_end];
         entries.push(ZipEntry {
             name: String::from_utf8_lossy(name_bytes).into_owned(),
             method: rd16(&data, p + 10),
@@ -73,7 +89,7 @@ pub fn parse(data: Vec<u8>) -> Result<ZipFile> {
             uncomp_size: rd32(&data, p + 24),
             local_offset: rd32(&data, p + 42),
         });
-        p += 46 + name_len + extra_len + comment_len;
+        p = next;
     }
     Ok(ZipFile { data, entries })
 }
@@ -81,17 +97,25 @@ pub fn parse(data: Vec<u8>) -> Result<ZipFile> {
 impl ZipFile {
     fn data_start(&self, e: &ZipEntry) -> Result<usize> {
         let o = e.local_offset as usize;
-        if o + 30 > self.data.len() || rd32(&self.data, o) != LFH_SIG {
+        let header_end = o.checked_add(30).context("bad local header offset")?;
+        if header_end > self.data.len() || rd32(&self.data, o) != LFH_SIG {
             bail!("bad local header for {}", e.name);
         }
         let name_len = rd16(&self.data, o + 26) as usize;
         let extra_len = rd16(&self.data, o + 28) as usize;
-        Ok(o + 30 + name_len + extra_len)
+        let s = header_end
+            .checked_add(name_len)
+            .and_then(|v| v.checked_add(extra_len))
+            .context("bad local header size")?;
+        if s > self.data.len() {
+            bail!("local header runs past end of file for {}", e.name);
+        }
+        Ok(s)
     }
 
     pub fn raw_compressed(&self, e: &ZipEntry) -> Result<Vec<u8>> {
         let s = self.data_start(e)?;
-        let end = s + e.comp_size as usize;
+        let end = s.checked_add(e.comp_size as usize).context("bad entry size")?;
         if end > self.data.len() {
             bail!("truncated data for {}", e.name);
         }
@@ -103,11 +127,24 @@ impl ZipFile {
         match e.method {
             METHOD_STORED => Ok(raw),
             METHOD_DEFLATE => {
-                let mut out = Vec::with_capacity(e.uncomp_size as usize);
-                let mut d = flate2::read::DeflateDecoder::new(&raw[..]);
                 use std::io::Read;
+                let declared = e.uncomp_size as usize;
+                // Never size an allocation from the archive's own number: a
+                // hostile entry could claim 4 GB. Grow as data arrives and
+                // stop one byte past the declared size.
+                let mut out = Vec::with_capacity(declared.min(1 << 20));
+                let mut d =
+                    flate2::read::DeflateDecoder::new(&raw[..]).take(declared as u64 + 1);
                 d.read_to_end(&mut out)
                     .with_context(|| format!("inflate failed for {}", e.name))?;
+                if out.len() != declared {
+                    bail!(
+                        "entry {} does not match its declared size ({} read, {} declared)",
+                        e.name,
+                        out.len(),
+                        declared
+                    );
+                }
                 Ok(out)
             }
             m => bail!("entry {} uses unsupported compression method {m}", e.name),
@@ -307,5 +344,53 @@ mod tests {
             zf.uncompressed(&zf.entries[2]).unwrap(),
             b"<html>hello world hello world hello world</html>".to_vec()
         );
+    }
+
+    #[test]
+    fn corrupt_archives_return_errors_not_panics() {
+        assert!(parse(b"not a zip".to_vec()).is_err());
+
+        // EOCD that says one entry exists, but the central directory offset
+        // points far outside the file.
+        let mut eocd = vec![0u8; 22];
+        eocd[0..4].copy_from_slice(&EOCD_SIG.to_le_bytes());
+        eocd[10..12].copy_from_slice(&1u16.to_le_bytes());
+        eocd[16..20].copy_from_slice(&9999u32.to_le_bytes());
+        let err = parse(eocd).err().expect("must fail");
+        assert!(format!("{err}").contains("corrupt central directory"), "{err}");
+
+        // Central directory entry whose name length runs past the file.
+        let mut bad = vec![0u8; 46 + 2];
+        bad[0..4].copy_from_slice(&CD_SIG.to_le_bytes());
+        bad[28..30].copy_from_slice(&0xffffu16.to_le_bytes());
+        let mut eocd = vec![0u8; 22];
+        eocd[0..4].copy_from_slice(&EOCD_SIG.to_le_bytes());
+        eocd[10..12].copy_from_slice(&1u16.to_le_bytes());
+        eocd[16..20].copy_from_slice(&0u32.to_le_bytes());
+        bad.extend_from_slice(&eocd);
+        assert!(parse(bad).is_err());
+
+        // An entry whose deflate stream is bigger than its declared size
+        // (zip-bomb style) is rejected instead of being inflated in full.
+        let zip = write(vec![OutEntry {
+            name: "a.bin".into(),
+            source: Source::Bytes(vec![7u8; 5000]),
+            force_stored: false,
+        }])
+        .unwrap();
+        let mut zf = parse(zip).unwrap();
+        zf.entries[0].uncomp_size = 10;
+        assert!(zf.uncompressed(&zf.entries[0]).is_err());
+
+        // A huge declared size must not try to allocate that much memory.
+        let zip = write(vec![OutEntry {
+            name: "b.bin".into(),
+            source: Source::Bytes(vec![1u8; 32]),
+            force_stored: false,
+        }])
+        .unwrap();
+        let mut zf = parse(zip).unwrap();
+        zf.entries[0].uncomp_size = u32::MAX;
+        assert!(zf.uncompressed(&zf.entries[0]).is_err());
     }
 }

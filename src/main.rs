@@ -988,10 +988,10 @@ fn open_in_explorer(_path: &Path) {}
 
 #[cfg(windows)]
 fn open_path(path: &Path) {
-    let _ = std::process::Command::new("cmd")
-        .args(["/C", "start", ""])
-        .arg(path)
-        .spawn();
+    // Explorer opens the file with its default program through ShellExecute,
+    // without a command shell parsing the path. A folder or file name with
+    // `&`, `|` or quotes therefore cannot start a second command.
+    let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
 }
 
 #[cfg(not(windows))]

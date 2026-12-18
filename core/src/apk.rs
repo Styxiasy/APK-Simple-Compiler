@@ -100,10 +100,14 @@ fn collect_user_files(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
     while let Some(d) = stack.pop() {
         for entry in fs::read_dir(&d).with_context(|| format!("read dir {}", d.display()))? {
             let entry = entry?;
+            let ft = entry.file_type()?;
             let p = entry.path();
-            if p.is_dir() {
+            // Real folders and files only. Symbolic links and other reparse
+            // points are skipped, so a link inside the chosen folder cannot
+            // pull files from elsewhere into the APK or loop forever.
+            if ft.is_dir() {
                 stack.push(p);
-            } else if p.is_file() {
+            } else if ft.is_file() {
                 let rel = p
                     .strip_prefix(dir)
                     .unwrap()
@@ -423,6 +427,27 @@ mod tests {
             },
         ])
         .unwrap()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_skips_symlinks() {
+        use std::os::unix::fs::symlink;
+        let base = std::env::temp_dir().join(format!("apkcore-links-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let outside = base.join("outside.txt");
+        let src = base.join("src");
+        fs::create_dir_all(&src).unwrap();
+        fs::write(&outside, b"not for the APK").unwrap();
+        fs::write(src.join("index.html"), b"<html></html>").unwrap();
+        symlink(&outside, src.join("leak.txt")).unwrap();
+        symlink(&base, src.join("loop")).unwrap();
+
+        let files = collect_user_files(&src).unwrap();
+        assert!(files.contains_key("index.html"));
+        assert!(!files.contains_key("leak.txt"));
+        assert!(!files.keys().any(|k| k.starts_with("loop/")));
+        let _ = fs::remove_dir_all(&base);
     }
 
     /// Full wrap pipeline; if apksigner is available (CI runners), verify the
