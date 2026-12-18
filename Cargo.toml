@@ -1,6 +1,6 @@
 [package]
 name = "apk-simple-compiler"
-version = "1.2.3"
+version = "2.0.0"
 description = "Rebuild and sign APKs from HTML/JSON sources - native Rust GUI"
 authors = ["Mohammed Sabry"]
 edition = "2021"

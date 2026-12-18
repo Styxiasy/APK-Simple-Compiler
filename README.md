@@ -9,7 +9,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1d4ed8?style=for-the-badge&amp;logo=windows11&amp;logoColor=white" alt="64-bit Windows 10 or 11">
-    <img src="https://img.shields.io/badge/Version-1.2.3-6366f1?style=for-the-badge" alt="Version 1.2.3">
+    <img src="https://img.shields.io/badge/Version-2.0.0-6366f1?style=for-the-badge" alt="Version 2.0.0">
     <img src="https://img.shields.io/badge/Rust-iced%200.13-dea584?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Built with Rust and iced 0.13">
     <img src="https://img.shields.io/badge/Interface-Arabic%20RTL-8b5cf6?style=for-the-badge" alt="Arabic interface with right-to-left layout">
     <img src="https://img.shields.io/badge/Offline-No%20network-0ea5e9?style=for-the-badge" alt="Works fully offline">
@@ -24,7 +24,7 @@
   <img src="docs/screenshot.png" width="860" alt="The APK Simple Compiler window in a dark theme: mode choice, folder buttons, app name and icon fields, action buttons and the build log">
 </p>
 
-<p align="center"><sub>The whole program is one window, with an Arabic interface. Version 1.2.3 on Windows.</sub></p>
+<p align="center"><sub>The whole program is one window, with an Arabic interface. Version 2.0.0 on Windows.</sub></p>
 
 ## What it does
 
