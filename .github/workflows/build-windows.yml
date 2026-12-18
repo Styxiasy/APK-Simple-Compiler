@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_VERSION: "1.2.3"
+  APP_VERSION: "2.0.0"
   # Static C runtime: the exe must not need the Visual C++ redistributable on
   # the user's machine, which is one way a downloaded exe dies before it draws
   # a window.
