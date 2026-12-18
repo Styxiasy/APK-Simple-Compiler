@@ -178,6 +178,21 @@ jobs:
           # commit per build. Read it with: get-file-content --ref ci-screenshots
           git push --force origin HEAD:refs/heads/ci-screenshots
 
+      # A checksum file lets a user confirm that the exe they downloaded is
+      # the exact file this workflow built.
+      - name: Write SHA-256 checksums
+        id: checksums
+        continue-on-error: true
+        shell: bash
+        run: |
+          : > SHA256SUMS.txt
+          for f in apk-simple-compiler.exe apk-simple-compiler-console.exe; do
+            if [ -f "target/release/$f" ]; then
+              (cd target/release && sha256sum "$f") >> SHA256SUMS.txt
+            fi
+          done
+          cat SHA256SUMS.txt
+
       # Publishing is best effort: a release hiccup must not hide a good build.
       - name: Publish release
         id: release
@@ -193,6 +208,9 @@ jobs:
             FILES="target/release/apk-simple-compiler.exe"
             if [ -f target/release/apk-simple-compiler-console.exe ]; then
               FILES="$FILES target/release/apk-simple-compiler-console.exe"
+            fi
+            if [ -f SHA256SUMS.txt ]; then
+              FILES="$FILES SHA256SUMS.txt"
             fi
             echo "tag: $TAG"
             echo "files: $FILES"
@@ -223,6 +241,7 @@ jobs:
             target/release/startup.log
             target/release/startup.prev.log
             target/release/diag.txt
+            SHA256SUMS.txt
             screenshot.jpg
             screenshot.log
             resources/template.apk
